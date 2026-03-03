@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -21,8 +20,6 @@ class MockPaletteGenerator extends Mock implements PaletteGenerator {
       super.toString();
 }
 
-class FakeImageProvider extends Fake implements ImageProvider {}
-
 void main() {
   late MockImageRepository mockRepo;
   late MockPaletteGenerator mockPalette;
@@ -35,10 +32,6 @@ void main() {
     mockPalette = MockPaletteGenerator();
   });
 
-  setUpAll(() {
-    registerFallbackValue(FakeImageProvider());
-  });
-
   ImageCubit buildCubit() => ImageCubit(
     repository: mockRepo,
     paletteExtractor: (_, {int maximumColorCount = 16}) async => mockPalette,
@@ -49,9 +42,6 @@ void main() {
       () => mockRepo.fetchRandomImage(),
     ).thenAnswer((_) async => const RandomImage(url: testUrl));
     when(() => mockRepo.optimizeUrl(testUrl)).thenReturn(optimizedUrl);
-    when(
-      () => mockRepo.downloadImageBytes(optimizedUrl),
-    ).thenAnswer((_) async => Uint8List(0));
     when(
       () => mockPalette.vibrantColor,
     ).thenReturn(PaletteColor(const Color(0xFF4488CC), 10));

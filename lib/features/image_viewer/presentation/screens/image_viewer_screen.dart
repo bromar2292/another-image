@@ -94,34 +94,22 @@ class ImageViewerScreen extends StatelessWidget {
   ) {
     return switch (state) {
       ImageInitial() => const LoadingIndicator(),
-      ImageLoading(
-        :final previousImageUrl,
-        :final previousImageBytes,
-        :final previousDominantColor,
-      )
-          when previousImageUrl != null && previousImageBytes != null =>
+      ImageLoading(:final previousImageUrl, :final previousDominantColor)
+          when previousImageUrl != null =>
         ImageDisplay(
           imageUrl: previousImageUrl,
-          imageBytes: previousImageBytes,
           dominantColor: previousDominantColor ?? backgroundColor,
           isLoading: true,
         ),
       ImageLoading() => const LoadingIndicator(),
-      ImageLoaded(:final imageUrl, :final imageBytes, :final dominantColor) =>
-        ImageDisplay(
-          imageUrl: imageUrl,
-          imageBytes: imageBytes,
-          dominantColor: dominantColor,
-        ),
-      ImageError(
-        :final previousImageUrl,
-        :final previousImageBytes,
-        :final previousDominantColor,
-      )
-          when previousImageUrl != null && previousImageBytes != null =>
+      ImageLoaded(:final imageUrl, :final dominantColor) => ImageDisplay(
+        imageUrl: imageUrl,
+        dominantColor: dominantColor,
+      ),
+      ImageError(:final previousImageUrl, :final previousDominantColor)
+          when previousImageUrl != null =>
         ImageDisplay(
           imageUrl: previousImageUrl,
-          imageBytes: previousImageBytes,
           dominantColor: previousDominantColor ?? backgroundColor,
         ),
       ImageError(:final message) => ErrorDisplay(

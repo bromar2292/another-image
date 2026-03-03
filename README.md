@@ -22,7 +22,7 @@ I went with **Cubit** over full Bloc because there's exactly one action — `fet
 
 The cubit calls the repository, which hits `GET /image/` and gets back a JSON blob with a single `url` field pointing to Unsplash. Before passing that URL anywhere, the repository appends `?w=800&q=80&fit=crop` — this drops images from ~5MB to ~100KB, which matters on mobile.
 
-Palette extraction runs in the cubit, not the widget layer. I'm using `CachedNetworkImageProvider` as the image source so the palette extraction and the `CachedNetworkImage` widget share the same disk cache — one download, not two. The extractor pulls 16 colors and walks a priority chain (vibrant → lightVibrant → darkVibrant → muted → dominant → first swatch → grey fallback). An `ensureColorful()` extension clamps desaturated or near-black/white colors into a usable range so the gradient always looks intentional.
+Palette extraction runs in the cubit, not the widget layer. `CachedNetworkImageProvider` is used as the image source for palette extraction, so it and the `CachedNetworkImage` display widget resolve the same URL against the same disk cache — one download, not two. The extractor pulls 16 colors and walks a priority chain (vibrant → lightVibrant → darkVibrant → muted → dominant → first swatch → grey fallback). An `ensureColorful()` extension clamps desaturated or near-black/white colors into a usable range so the gradient always looks intentional.
 
 The two extracted colors (dominant + accent) drive an `AnimatedContainer` gradient background with a 650ms easeInOut transition. The image itself fades in via `AnimatedSwitcher` and scales from 0.95 → 1.0 on arrival.
 
@@ -33,6 +33,8 @@ The two extracted colors (dominant + accent) drive an `AnimatedContainer` gradie
 **Status bar color.** Updated in a `BlocListener`, not in `build`. `SystemChrome.setSystemUIOverlayStyle` doesn't need to fire on every widget rebuild — only when the palette actually changes.
 
 **Error handling is contextual.** If there's a previous image on screen, errors show as a snackbar — non-disruptive. If it's the first load and there's nothing to show, it's a full-screen error with a retry button. Each exception type (`SocketException`, `TimeoutException`, `HttpException`, `FormatException`) maps to a specific user-facing message.
+
+**404s on the image URL surface immediately.** `CachedNetworkImageProvider` routes load failures through `ImageStreamCompleter.reportError`, which only reaches `ImageStreamListener.onError` callbacks — not through a thrown exception that a normal try/catch sees. `PaletteGenerator.fromImageProvider` registers no `onError` listener, so without intervention a 404 would silently wait out its 15-second internal timeout. The fix: pass an `errorListener` to `CachedNetworkImageProvider` and race `Future.any([_extractPalette(...), errorCompleter.future])`. The moment the image fails, the error completer wins the race and the cubit surfaces the error immediately.
 
 **Haptics.** Light impact feedback on button tap. Small thing but it makes the interaction feel physical.
 
@@ -73,7 +75,7 @@ lib/
 
 ## Testing
 
-Unit tests cover model JSON parsing (valid, missing key, empty URL), repository behavior (success path, URL optimization, non-200 responses, network/timeout/parse errors), cubit state transitions (initial → loading → loaded, error flows, previous-state preservation, friendly message mapping), and the color extension math (HSL darkening, WCAG contrast selection). All run with `mocktail` for dependency injection.
+Unit tests cover model JSON parsing (valid, missing key, empty URL), repository behavior (success path, URL optimization, non-200 responses, network/timeout/parse errors), cubit state transitions (initial → loading → loaded, error flows, previous-state preservation, friendly message mapping), and the color extension math (HSL darkening, WCAG contrast selection, ensureColorful clamping). All run with `mocktail` for dependency injection. 23 tests, no mocks of the Flutter framework.
 
 ## Checks
 

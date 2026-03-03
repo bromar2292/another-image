@@ -5,8 +5,13 @@ abstract final class UiConstants {
   static const maxImageWidth = 400.0;
 
   static double imageWidth(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    return (screenWidth * imageWidthFactor).clamp(0.0, maxImageWidth);
+    final mq = MediaQuery.of(context);
+    final size = mq.size;
+    final verticalInsets = mq.padding.top + mq.padding.bottom;
+    final byWidth = (size.width * imageWidthFactor).clamp(0.0, maxImageWidth);
+    final byHeight =
+        size.height - verticalInsets - buttonGap - minTapTarget - 16.0;
+    return byWidth.clamp(0.0, byHeight.clamp(0.0, double.infinity));
   }
 
   static const borderRadius = 16.0;
