@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../constants/ui_constants.dart';
+
 abstract final class AppTheme {
   static ThemeData get light => ThemeData(
     brightness: Brightness.light,
@@ -11,7 +13,10 @@ abstract final class AppTheme {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 48),
+        minimumSize: const Size(
+          UiConstants.minTapTarget,
+          UiConstants.minTapTarget,
+        ),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
@@ -27,7 +32,10 @@ abstract final class AppTheme {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 48),
+        minimumSize: const Size(
+          UiConstants.minTapTarget,
+          UiConstants.minTapTarget,
+        ),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),

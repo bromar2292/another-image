@@ -1,55 +1,84 @@
 # Aurora
 
-Single-screen Flutter app that fetches random images from the Aurora API, extracts dominant colors, and creates an immersive adaptive background.
+Single-screen Flutter app that fetches random images from an API, extracts dominant colors with `palette_generator`, and builds an animated gradient background around them. Tap "Another" to get a new image.
 
-## Run
+## Quick start
 
 ```bash
 flutter run
 ```
 
-Requires Flutter 3.9+. No additional setup needed.
+Flutter 3.9+. No env vars, no config, no extra setup.
 
-## Architecture
+## Why these tools
 
-**Cubit** (`flutter_bloc`) over Bloc — one action (`fetchImage`) doesn't need event classes. Sealed state classes with Dart 3 pattern matching give exhaustive compile-time safety.
+I went with **Cubit** over full Bloc because there's exactly one action — `fetchImage`. Event classes and `mapEventToState` would be ceremony for zero benefit. Sealed state classes with Dart 3 pattern matching give exhaustive checks at compile time, which is the part that actually matters.
 
-**`http`** over Dio — single endpoint, one GET call. No interceptors, no retry logic needed.
+**`http`** over Dio for the same reason. One GET call to one endpoint. No interceptors, no retry policies, no multipart uploads. Dio's a great library but it'd be dead weight here.
 
-**No DI framework** — one screen, one cubit, one repository. Constructor injection via `BlocProvider` is sufficient.
+**No DI framework.** One screen, one cubit, one repository. Constructor injection through `BlocProvider` keeps it testable without Riverpod/GetIt/Injectable overhead. If this grew to 5+ screens I'd reconsider.
 
-**Repository pattern** abstracts networking. Cubit owns business logic (palette extraction, color selection). Widgets are stateless consumers.
+## How it works
 
-### State flow
+The cubit calls the repository, which hits `GET /image/` and gets back a JSON blob with a single `url` field pointing to Unsplash. Before passing that URL anywhere, the repository appends `?w=800&q=80&fit=crop` — this drops images from ~5MB to ~100KB, which matters on mobile.
+
+Palette extraction runs in the cubit, not the widget layer. I'm using `CachedNetworkImageProvider` as the image source so the palette extraction and the `CachedNetworkImage` widget share the same disk cache — one download, not two. The extractor pulls 16 colors and walks a priority chain (vibrant → lightVibrant → darkVibrant → muted → dominant → first swatch → grey fallback). An `ensureColorful()` extension clamps desaturated or near-black/white colors into a usable range so the gradient always looks intentional.
+
+The two extracted colors (dominant + accent) drive an `AnimatedContainer` gradient background with a 650ms easeInOut transition. The image itself fades in via `AnimatedSwitcher` and scales from 0.95 → 1.0 on arrival.
+
+## The non-obvious bits
+
+**State preservation across loads.** Every state class carries optional `previous*` fields for the image URL, dominant color, and accent color. When a new fetch starts or fails, the old image stays visible and the background holds its color. The UI never flashes to a default grey mid-transition.
+
+**Status bar color.** Updated in a `BlocListener`, not in `build`. `SystemChrome.setSystemUIOverlayStyle` doesn't need to fire on every widget rebuild — only when the palette actually changes.
+
+**Error handling is contextual.** If there's a previous image on screen, errors show as a snackbar — non-disruptive. If it's the first load and there's nothing to show, it's a full-screen error with a retry button. Each exception type (`SocketException`, `TimeoutException`, `HttpException`, `FormatException`) maps to a specific user-facing message.
+
+**Haptics.** Light impact feedback on button tap. Small thing but it makes the interaction feel physical.
+
+## Structure
 
 ```
-ImageInitial → ImageLoading → ImageLoaded
-                             → ImageError (preserves previous image + colors)
+lib/
+  core/
+    constants/
+      api_constants.dart
+      ui_constants.dart
+    theme/
+      app_theme.dart
+    extensions/
+      color_extensions.dart
+  features/
+    image_viewer/
+      data/
+        models/
+          random_image.dart
+        repositories/
+          image_repository.dart
+      domain/
+        image_state.dart
+      presentation/
+        cubit/
+          image_cubit.dart
+        screens/
+          image_viewer_screen.dart
+        widgets/
+          image_display.dart
+          adaptive_background.dart
+          another_button.dart
+          loading_indicator.dart
+          error_display.dart
+  main.dart
 ```
 
-Errors with a previous image show a non-disruptive snackbar. First-load errors show a full-screen retry prompt. Background color never flashes to default during transitions.
+## Testing
 
-## Dependencies
+Unit tests cover model JSON parsing (valid, missing key, empty URL), repository behavior (success path, URL optimization, non-200 responses, network/timeout/parse errors), cubit state transitions (initial → loading → loaded, error flows, previous-state preservation, friendly message mapping), and the color extension math (HSL darkening, WCAG contrast selection). All run with `mocktail` for dependency injection.
 
-| Package | Why |
-|---|---|
-| `flutter_bloc` | Cubit-based state management with sealed states |
-| `http` | Lightweight HTTP client for a single API call |
-| `cached_network_image` | Disk-cached image loading with error/placeholder widgets |
-| `palette_generator` | Color extraction from images for adaptive backgrounds |
+## Checks
 
-Dev: `bloc_test`, `mocktail`, `flutter_lints`
-
-## Key decisions
-
-- **Palette extraction uses `CachedNetworkImageProvider`** so both color extraction and image display share the same disk cache (single download)
-- **Color priority chain**: vibrant > lightVibrant > darkVibrant > muted > dominant > fallback, with `ensureColorful()` clamping desaturated/extreme colors
-- **Status bar adapts in `BlocListener`** (not `build`) to avoid unnecessary `SystemChrome` calls on every rebuild
-- **Specific exception handling**: `SocketException`, `TimeoutException`, `HttpException`, `FormatException` each map to user-friendly messages
-
-## What I'd add with more time
-
-- Unit tests (model, repository, cubit) and widget tests for screen states
-- Preload next image after displaying current for perceived performance
-- Integration tests with mock HTTP server
-- Offline queue with retry backoff
+```bash
+dart format --set-exit-if-changed lib/ test/
+flutter analyze
+flutter test
+```

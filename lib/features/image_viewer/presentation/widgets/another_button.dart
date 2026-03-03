@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/extensions/color_extensions.dart';
 import 'adaptive_button.dart';
 
 class AnotherButton extends StatelessWidget {
   final bool isLoading;
+  final Color backgroundColor;
   final VoidCallback onPressed;
 
   const AnotherButton({
     super.key,
     required this.isLoading,
+    required this.backgroundColor,
     required this.onPressed,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final buttonBg = isDark ? Colors.white : Colors.black;
-    final buttonFg = isDark ? Colors.black : Colors.white;
+    final buttonBg = backgroundColor.contrastingTextColor();
+    final buttonFg = buttonBg == Colors.white ? Colors.black : Colors.white;
 
     return AdaptiveButton(
       label: 'Another',

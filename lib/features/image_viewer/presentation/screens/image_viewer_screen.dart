@@ -23,6 +23,8 @@ class ImageViewerScreen extends StatelessWidget {
           final backgroundColor = _resolveBackgroundColor(context, state);
           final accentColor = _resolveAccentColor(context, state);
           final isLoading = state is ImageLoading;
+          final isFullScreenError =
+              state is ImageError && state.previousImageUrl == null;
 
           return Scaffold(
             backgroundColor: Colors.transparent,
@@ -35,12 +37,15 @@ class ImageViewerScreen extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _buildContent(context, state, backgroundColor),
-                      const SizedBox(height: UiConstants.buttonGap),
-                      AnotherButton(
-                        isLoading: isLoading,
-                        onPressed: () =>
-                            context.read<ImageCubit>().fetchImage(),
-                      ),
+                      if (!isFullScreenError) ...[
+                        const SizedBox(height: UiConstants.buttonGap),
+                        AnotherButton(
+                          isLoading: isLoading,
+                          backgroundColor: backgroundColor,
+                          onPressed: () =>
+                              context.read<ImageCubit>().fetchImage(),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -89,22 +94,34 @@ class ImageViewerScreen extends StatelessWidget {
   ) {
     return switch (state) {
       ImageInitial() => const LoadingIndicator(),
-      ImageLoading(:final previousImageUrl, :final previousDominantColor)
-          when previousImageUrl != null =>
+      ImageLoading(
+        :final previousImageUrl,
+        :final previousImageBytes,
+        :final previousDominantColor,
+      )
+          when previousImageUrl != null && previousImageBytes != null =>
         ImageDisplay(
           imageUrl: previousImageUrl,
+          imageBytes: previousImageBytes,
           dominantColor: previousDominantColor ?? backgroundColor,
           isLoading: true,
         ),
       ImageLoading() => const LoadingIndicator(),
-      ImageLoaded(:final imageUrl, :final dominantColor) => ImageDisplay(
-        imageUrl: imageUrl,
-        dominantColor: dominantColor,
-      ),
-      ImageError(:final previousImageUrl, :final previousDominantColor)
-          when previousImageUrl != null =>
+      ImageLoaded(:final imageUrl, :final imageBytes, :final dominantColor) =>
+        ImageDisplay(
+          imageUrl: imageUrl,
+          imageBytes: imageBytes,
+          dominantColor: dominantColor,
+        ),
+      ImageError(
+        :final previousImageUrl,
+        :final previousImageBytes,
+        :final previousDominantColor,
+      )
+          when previousImageUrl != null && previousImageBytes != null =>
         ImageDisplay(
           imageUrl: previousImageUrl,
+          imageBytes: previousImageBytes,
           dominantColor: previousDominantColor ?? backgroundColor,
         ),
       ImageError(:final message) => ErrorDisplay(

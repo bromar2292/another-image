@@ -20,6 +20,8 @@ class ErrorDisplay extends StatelessWidget {
   Widget build(BuildContext context) {
     final imageWidth = UiConstants.imageWidth(context);
     final foreground = backgroundColor.contrastingTextColor();
+    final buttonBg = foreground;
+    final buttonFg = buttonBg == Colors.white ? Colors.black : Colors.white;
 
     return SizedBox(
       width: imageWidth,
@@ -44,17 +46,12 @@ class ErrorDisplay extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 24),
-            Builder(
-              builder: (context) {
-                final isDark = Theme.of(context).brightness == Brightness.dark;
-                return AdaptiveButton(
-                  label: 'Try Again',
-                  semanticsLabel: 'Try again to fetch image',
-                  backgroundColor: isDark ? Colors.white : Colors.black,
-                  foregroundColor: isDark ? Colors.black : Colors.white,
-                  onPressed: onRetry,
-                );
-              },
+            AdaptiveButton(
+              label: 'Try Again',
+              semanticsLabel: 'Try again to fetch image',
+              backgroundColor: buttonBg,
+              foregroundColor: buttonFg,
+              onPressed: onRetry,
             ),
           ],
         ),

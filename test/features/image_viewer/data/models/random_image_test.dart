@@ -14,4 +14,11 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('throws FormatException when url is empty', () {
+    expect(
+      () => RandomImage.fromJson({'url': ''}),
+      throwsA(isA<FormatException>()),
+    );
+  });
 }

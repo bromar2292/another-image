@@ -18,7 +18,7 @@ class _LoadingIndicatorState extends State<LoadingIndicator>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: UiConstants.pulseAnimationDuration,
+      duration: UiConstants.shimmerDuration,
     )..repeat();
   }
 

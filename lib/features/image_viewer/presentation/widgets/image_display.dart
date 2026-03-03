@@ -1,16 +1,19 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/ui_constants.dart';
 
 class ImageDisplay extends StatelessWidget {
   final String imageUrl;
+  final Uint8List imageBytes;
   final Color dominantColor;
   final bool isLoading;
 
   const ImageDisplay({
     super.key,
     required this.imageUrl,
+    required this.imageBytes,
     required this.dominantColor,
     this.isLoading = false,
   });
@@ -53,13 +56,11 @@ class ImageDisplay extends StatelessWidget {
                   AnimatedSwitcher(
                     duration: UiConstants.imageFadeDuration,
                     child: ExcludeSemantics(
-                      child: CachedNetworkImage(
+                      child: Image.memory(
+                        imageBytes,
                         key: ValueKey(imageUrl),
-                        imageUrl: imageUrl,
                         fit: BoxFit.cover,
-                        fadeInDuration: Duration.zero,
-                        fadeOutDuration: Duration.zero,
-                        errorWidget: (_, __, ___) => ColoredBox(
+                        errorBuilder: (_, __, ___) => ColoredBox(
                           color: dominantColor.withValues(alpha: 0.3),
                           child: const Center(
                             child: Icon(
@@ -100,8 +101,8 @@ class _LoadingPulseOverlayState extends State<_LoadingPulseOverlay>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: UiConstants.pulseAnimationDuration,
-    )..forward();
+      duration: UiConstants.shimmerDuration,
+    )..repeat();
     Future.delayed(UiConstants.spinnerDelayDuration, () {
       if (mounted) setState(() => _showSpinner = true);
     });
@@ -147,7 +148,9 @@ class _LoadingPulseOverlayState extends State<_LoadingPulseOverlay>
               height: 32,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                color: Colors.white.withValues(alpha: 0.8),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  Colors.white.withValues(alpha: 0.8),
+                ),
               ),
             ),
           ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +27,7 @@ void main() {
   });
 
   test(
-    'returns RandomImage on 200 and appends Unsplash params on optimize',
+    'returns RandomImage on 200 and optimizeUrl merges query params correctly',
     () async {
       when(() => mockClient.get(apiUri)).thenAnswer(
         (_) async => http.Response('{"url": "https://example.com/photo"}', 200),
@@ -34,10 +35,12 @@ void main() {
 
       final result = await repository.fetchRandomImage();
       expect(result.url, 'https://example.com/photo');
-      expect(
-        repository.optimizeUrl(result.url),
-        'https://example.com/photo${ApiConstants.unsplashParams}',
-      );
+
+      final optimized = repository.optimizeUrl(result.url);
+      final uri = Uri.parse(optimized);
+      expect(uri.queryParameters['w'], '800');
+      expect(uri.queryParameters['q'], '80');
+      expect(uri.queryParameters['fit'], 'crop');
     },
   );
 
@@ -56,5 +59,35 @@ void main() {
       () => repository.fetchRandomImage(),
       throwsA(isA<SocketException>()),
     );
+  });
+
+  test('throws TimeoutException on request timeout', () async {
+    when(
+      () => mockClient.get(apiUri),
+    ).thenThrow(TimeoutException('timeout', ApiConstants.timeout));
+    expect(
+      () => repository.fetchRandomImage(),
+      throwsA(isA<TimeoutException>()),
+    );
+  });
+
+  test('throws FormatException on malformed JSON response', () async {
+    when(
+      () => mockClient.get(apiUri),
+    ).thenAnswer((_) async => http.Response('not json{{', 200));
+    expect(
+      () => repository.fetchRandomImage(),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('optimizeUrl preserves existing query params', () {
+    const url = 'https://images.unsplash.com/photo-123?ixid=abc';
+    final optimized = repository.optimizeUrl(url);
+    final uri = Uri.parse(optimized);
+    expect(uri.queryParameters['ixid'], 'abc');
+    expect(uri.queryParameters['w'], '800');
+    expect(uri.queryParameters['q'], '80');
+    expect(uri.queryParameters['fit'], 'crop');
   });
 }

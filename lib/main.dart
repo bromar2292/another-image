@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
@@ -8,6 +10,7 @@ import 'features/image_viewer/presentation/cubit/image_cubit.dart';
 import 'features/image_viewer/presentation/screens/image_viewer_screen.dart';
 
 void main() {
+  log('Aurora app starting', name: 'Main');
   runApp(const AuroraApp());
 }
 

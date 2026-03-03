@@ -17,7 +17,7 @@ abstract final class UiConstants {
   static const imageFadeDuration = Duration(milliseconds: 650);
   static const scaleAnimationDuration = Duration(milliseconds: 400);
   static const maximumPaletteColorCount = 16;
-  static const pulseAnimationDuration = Duration(milliseconds: 100);
+  static const shimmerDuration = Duration(milliseconds: 1200);
   static const spinnerDelayDuration = Duration(milliseconds: 800);
   static const spinnerFadeDuration = Duration(milliseconds: 300);
   static const minTapTarget = 48.0;
