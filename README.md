@@ -20,9 +20,9 @@ I went with **Cubit** over full Bloc because there's exactly one action — `fet
 
 ## How it works
 
-The cubit calls the repository, which hits `GET /image/` and gets back a JSON blob with a single `url` field pointing to Unsplash. Before passing that URL anywhere, the repository appends `?w=800&q=80&fit=crop` — this drops images from ~5MB to ~100KB, which matters on mobile.
+The cubit calls the repository, which hits `GET /image/` and gets back a JSON blob with a single `url` field pointing to Unsplash. Before passing that URL anywhere, the repository appends `?w=800&q=80&fit=crop`. Unsplash supports the Imgix API, so those parameters are processed server-side — the CDN resizes and recompresses the image before it leaves Unsplash's servers. The phone receives an already-optimised file (~100KB instead of ~5MB) without doing any processing itself.
 
-Palette extraction runs in the cubit, not the widget layer. `CachedNetworkImageProvider` is used as the image source for palette extraction, so it and the `CachedNetworkImage` display widget resolve the same URL against the same disk cache — one download, not two. The extractor pulls 16 colors and walks a priority chain (vibrant → lightVibrant → darkVibrant → muted → dominant → first swatch → grey fallback). An `ensureColorful()` extension clamps desaturated or near-black/white colors into a usable range so the gradient always looks intentional.
+Palette extraction runs in the cubit, not the widget layer. Palette extraction needs the raw image data, and so does the display widget — naively, that's two network downloads of the same file. Using `CachedNetworkImageProvider` as the source for palette extraction means both operations resolve through the same disk cache. The image is fetched once and cached; the display widget reads from that cache for free. The extractor pulls 16 colors and walks a priority chain (vibrant → lightVibrant → darkVibrant → muted → dominant → first swatch → grey fallback). An `ensureColorful()` extension clamps desaturated or near-black/white colors into a usable range so the gradient always looks intentional.
 
 The two extracted colors (dominant + accent) drive an `AnimatedContainer` gradient background with a 650ms easeInOut transition. The image itself fades in via `AnimatedSwitcher` and scales from 0.95 → 1.0 on arrival.
 
